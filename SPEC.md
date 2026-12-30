@@ -772,7 +772,7 @@ Run `/kickoff` first. Until S11, folders and keys come from a `settings.json` wr
 A slice's own session can only show what a Linux machine shows. What needs macOS, Windows or your
 own machines is checked on its pull request, before you merge.
 
-- [ ] **S1: Test on all three systems** — every pull request runs the checks on macOS, Windows
+- [x] **S1: Test on all three systems** — every pull request runs the checks on macOS, Windows
   and Linux, drives the window on Linux and Windows, and attaches a test build for each. The
   sample window also draws a PDF page, to prove the preview design in all three web engines.
   - Depends on: none

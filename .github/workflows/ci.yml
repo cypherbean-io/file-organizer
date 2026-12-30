@@ -1,0 +1,137 @@
+# Checks every pull request, and main, on the three systems the app runs on (SPEC.md, Builds).
+# Each system also attaches an unsigned test build, so that a change can be tried before merging.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  TAURI_DRIVER_VERSION: 2.2.0
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tauri's libraries, the WebKit driver and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev \
+            webkit2gtk-driver xvfb xauth dbus-x11
+      - uses: $/.github/actions/install-npm
+      - name: Install the tools
+        run: |
+          rustup toolchain install
+          cargo install tauri-driver --version "$TAURI_DRIVER_VERSION" --locked
+      - run: npm ci
+      - run: npm run verify
+      - name: Build the package
+        run: npx tauri build --bundles deb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-build-linux
+          path: target/release/bundle/deb/*.deb
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    name: macOS
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/install-npm
+      - run: rustup toolchain install
+      - run: npm ci
+      - run: npm test
+      # For Apple silicon, like the runner. Releases are built for both kinds of Mac.
+      - name: Build the disk image
+        run: npx tauri build --bundles dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-build-macos
+          path: target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/install-npm
+      - name: Install the tools
+        shell: bash
+        run: |
+          rustup toolchain install
+          cargo install tauri-driver --version "$TAURI_DRIVER_VERSION" --locked
+      # With another version, the window tests hang without saying why.
+      - name: Check that the Edge driver matches WebView2
+        shell: pwsh
+        run: |
+          $client = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $webview = (Get-ItemProperty $client).pv
+          $driver = (& "$env:EDGEWEBDRIVER\msedgedriver.exe" --version) -replace '^\D*([\d.]+).*$', '$1'
+          "WebView2 $webview, Edge driver $driver"
+          if ($webview.Split('.')[0] -ne $driver.Split('.')[0]) {
+            throw "The Edge driver is version $driver, but WebView2 is $webview"
+          }
+          $env:EDGEWEBDRIVER >> $env:GITHUB_PATH
+      - run: npm ci
+      - run: npm test
+      - run: npm run e2e
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-build-windows
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  # A job of its own, so that a newly published advisory doesn't look like a broken build.
+  audit:
+    name: Dependencies and workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/install-npm
+      - name: Install the tools
+        run: |
+          rustup toolchain install
+          cargo install cargo-audit --version 0.23.0 --locked
+          pipx install zizmor==1.33.1
+      - run: npm audit
+        if: ${{ !cancelled() }}
+      - run: cargo audit
+        if: ${{ !cancelled() }}
+      - run: zizmor --offline .
+        if: ${{ !cancelled() }}
