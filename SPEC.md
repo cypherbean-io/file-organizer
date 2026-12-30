@@ -453,7 +453,10 @@ blocked, so the app reports that itself.
 - The Windows window tests need an Edge driver of the same version as WebView2, or
   [the tests hang](https://v2.tauri.app/develop/tests/webdriver/manual-setup/). The one in GitHub's
   image matches Edge, which can be a version ahead, so CI downloads the right one from Microsoft and
-  checks its signature.
+  checks its signature. The driver talks to the app through a debugging port. GitHub's runner works
+  as administrator, where [WebView2 opens that port only for a machine-wide policy or the app's own
+  code](https://learn.microsoft.com/microsoft-edge/webview2/concepts/security), so CI sets the
+  policy. The app itself never asks for a debugging port.
 - `release.yml` runs when you push a `v*` tag, and stops if the tag and the app's version differ.
   It builds a universal `.dmg` for macOS, a per-user installer for Windows, and a `.deb` and an
   `.AppImage` for Linux, writes `SHA256SUMS.txt`, and creates a draft pre-release that you publish.
