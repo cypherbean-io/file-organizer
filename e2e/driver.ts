@@ -10,6 +10,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 const WINDOWS = process.platform === "win32";
 const APP = resolve(`target/debug/file-organizer${WINDOWS ? ".exe" : ""}`);
 const PATIENCE_MS = 20_000;
+// The driver itself waits 60 seconds for the app's window, and only then says what went wrong.
+const START_PATIENCE_MS = 90_000;
 
 export type App = {
   /** The app's data folder, made for this run and removed by `stop`. */
@@ -32,11 +34,16 @@ export async function startApp(): Promise<App> {
     await rm(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
 
-  const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  const request = async <T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    patience = PATIENCE_MS,
+  ): Promise<T> => {
     const response = await fetch(`http://127.0.0.1:${port}${path}`, {
       method,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(PATIENCE_MS),
+      signal: AbortSignal.timeout(patience),
     });
     const { value } = (await response.json()) as { value: T };
     if (!response.ok) {
@@ -52,18 +59,22 @@ export async function startApp(): Promise<App> {
       }
       return request("GET", "/status").catch(() => null);
     });
-    const { sessionId } = await request<{ sessionId: string }>("POST", "/session", {
-      capabilities: {
-        alwaysMatch: {
-          "tauri:options": {
-            application: APP,
-            // Windows only: the Edge driver otherwise moves the web engine's data to a folder of
-            // its own, whatever the app asks for.
-            webviewOptions: { userDataFolder: dataDir },
-          },
+    const capabilities = {
+      alwaysMatch: {
+        "tauri:options": {
+          application: APP,
+          // Windows only: the Edge driver otherwise moves the web engine's data to a folder of
+          // its own, whatever the app asks for.
+          webviewOptions: { userDataFolder: dataDir },
         },
       },
-    });
+    };
+    const { sessionId } = await request<{ sessionId: string }>(
+      "POST",
+      "/session",
+      { capabilities },
+      START_PATIENCE_MS,
+    );
     const session = `/session/${sessionId}`;
 
     const run = <T>(script: string) =>
