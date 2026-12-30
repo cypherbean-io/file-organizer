@@ -1,10 +1,13 @@
-# TODO: PROJECT NAME
+# File Organizer
 
 <!-- Target: under 200 lines. If it grows past that, move topics into
      .claude/rules/<topic>.md with `paths:` frontmatter so they load on demand.
      HTML comments like this one are stripped before Claude sees the file. -->
 
-TODO: one paragraph. What this project is, who uses it, what it must never do.
+A desktop app for macOS, Windows and Linux for sorting a messy folder by hand: it shows one file
+at a time with a preview, and one key moves it to a folder. People use it on their own files, often
+without a backup, so it must never overwrite, delete or lose one. Where safety and speed conflict,
+safety wins. `SPEC.md` holds the design and the slices.
 
 ## Commands
 
@@ -12,13 +15,14 @@ TODO: one paragraph. What this project is, who uses it, what it must never do.
 
 | Task | Command |
 | --- | --- |
-| Install | `TODO` |
-| Dev server | `TODO` |
-| Test (all) | `TODO` |
-| Test (single file) | `TODO` |
-| Lint | `TODO` |
-| Typecheck | `TODO` |
-| Build | `TODO` |
+| Install | `npm ci` (Cargo fetches its crates on the first build) |
+| Dev server | `npm run dev` |
+| Test (all) | `npm test`, then `npm run e2e` for the real window |
+| Test (single file) | `node --test src/ipc.test.ts`, or `cargo test -p file-organizer preview` |
+| Lint | `npm run lint` (to fix: `npx biome check --write . && cargo fmt --all`) |
+| Typecheck | `npm run typecheck` |
+| Build | `npm run build` (release binary, no installers) |
+| Everything above, in order | `npm run verify` |
 
 Prefer running a single test file over the whole suite while iterating.
 
@@ -28,14 +32,36 @@ Prefer running a single test file over the whole suite while iterating.
      invariants that must hold, and places where the code misleads. Not a directory
      listing or an architecture tour: Claude reads the tree itself. -->
 
-- TODO: the one or two invariants that must never be violated
-- TODO: decisions with their reason (e.g. which error helper, why not library X)
-- TODO: misleading code: a pattern that is everywhere but must not be copied
+These always hold (`SPEC.md`, *Rules that always hold*):
+
+1. The app never replaces or changes a file that was already at the destination. It takes every
+   final name with a system call that fails if the name exists.
+2. The app removes a user's file in one place only: the original, after its copy on another drive
+   has been compared byte for byte.
+3. Every move is recorded on disk before it starts.
+4. The window never sends a path. It sends IDs that Rust handed out, and short text such as a key,
+   a label or a new file name, which Rust checks.
+5. The Rust process never interprets file contents. It reads them only to copy, compare or
+   download a file, or to hand the bytes to the window. The window interprets them, and cannot
+   touch files.
+6. The app's own code makes no network requests.
+
+Decisions:
+
+- The approved packages are the table in `SPEC.md`, *Stack and packages*. Add one of them when code
+  first needs it; anything else needs a new OK.
+- Tauri stays on 2.x. The newest release on crates.io can be a 3.0 alpha, so name the version when
+  adding a Tauri crate.
+- `crates/mover` is the only code that moves files, and it does not depend on Tauri, so that
+  `npm run typecheck` can compile it for all three systems.
+- Tests run on Node's own test runner, which strips types but can't read JSX. Logic worth testing
+  goes in `.ts` files, not `.tsx`.
 
 ## Conventions
 
-- TODO: naming, error handling, module style — only where it differs from the
-  language default.
+- `src/ipc.ts` is the only file in the window that calls Rust.
+- TypeScript imports name the file with its extension (`./ipc.ts`).
+- TypeScript tests sit next to the file they test, Rust tests in the module, window tests in `e2e/`.
 
 ## Workflow
 
@@ -68,8 +94,15 @@ section, and push only when the user asks.
   instead and say so.
 - For GitHub, use the session's GitHub tools, or `gh api repos/OWNER/REPO/...` if it has
   none. `gh pr` and `gh issue` fail: they use GraphQL, which the session's proxy refuses.
-- The user has no shell on this VM. When the cloud environment needs a change (a variable,
-  a domain, the setup script), say exactly what to enter in its settings.
+- The user has no shell on this VM. When the cloud environment needs a change (a variable or a
+  domain), say exactly what to enter in its settings.
+- When the project needs another tool on the VM, add it to `.claude/cloud-setup.sh`. The user has
+  approved this for every session (2026-12-30), so don't ask first. Add only what the work needs,
+  pinned to a version at least 7 days old, with no secrets; run the line here before committing it;
+  and name the tool in your summary. This covers tools on the VM, not the project's dependencies.
+- New sessions run the copy of that script in the environment's settings, not the file. After
+  changing the file, propose the same text with the session's `update_environment` tool, which asks
+  the user. Without that tool, ask them to paste the file into the setup script box.
 
 ## Guardrails
 
@@ -79,11 +112,19 @@ section, and push only when the user asks.
   private key. Read `.env.example` for variable *names* only.
 - Do not add a dependency without asking first. Justify it and check its transitive
   footprint.
-- Do not edit `.github/workflows/**` or `.claude/**` without an explicit request.
+- Do not edit `.github/workflows/**` or `.claude/**` without an explicit request. The one
+  exception is `.claude/cloud-setup.sh`, as *Cloud sessions* describes.
 
 ## Gotchas
 
 <!-- Append here whenever a correction has to be given twice. Over time this becomes
      the highest-signal part of the file. -->
 
-- TODO
+- Tauri enforces its list of allowed commands only once `src-tauri/build.rs` declares at least one.
+  Declare every new command there and in `src-tauri/capabilities/main.json`; otherwise the window
+  can call all of them.
+- `npm run dev` loads the page from Vite, without the content policy. Only `npm run e2e` and a
+  built app show what the policy blocks.
+- `npm run dev` also overwrites the binary that the window tests start. Run `npm run e2e`, which
+  rebuilds it, rather than `node --test` on a file in `e2e/`.
+- `node --test` passes when its pattern matches no file. Check the count after moving tests.
