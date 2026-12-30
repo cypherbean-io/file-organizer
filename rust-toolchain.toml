@@ -1,0 +1,7 @@
+# Cargo older than 1.100 ignores the dependency cooldown in .cargo/config.toml without saying so.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+# So that a Linux machine can compile-check the mover for all three systems (npm run typecheck).
+targets = ["aarch64-apple-darwin", "x86_64-pc-windows-msvc"]

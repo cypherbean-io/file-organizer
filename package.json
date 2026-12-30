@@ -1,0 +1,45 @@
+{
+  "name": "file-organizer",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.10.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "dev": "tauri dev",
+    "typecheck": "npm run typecheck:ts && npm run typecheck:rust && npm run typecheck:mover",
+    "typecheck:ts": "tsc",
+    "typecheck:rust": "cargo check --workspace --all-targets",
+    "typecheck:mover": "cargo check -p mover --all-targets --target x86_64-unknown-linux-gnu --target aarch64-apple-darwin --target x86_64-pc-windows-msvc",
+    "lint": "biome check --error-on-warnings . && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "test": "node --test \"src/**/*.test.ts\" && cargo test --workspace",
+    "build": "tauri build --no-bundle",
+    "e2e": "tauri build --debug --no-bundle && node --test \"e2e/**/*.test.ts\"",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run e2e"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

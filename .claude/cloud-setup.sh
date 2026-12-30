@@ -6,6 +6,8 @@
 # root before Claude Code starts, and its result is cached for about two days, as long as
 # it finishes within roughly five minutes.
 #
+# Claude may add tools here without asking first: see "Cloud sessions" in CLAUDE.md.
+#
 # Everything comes from package registries. GitHub's proxy can refuse downloads from the
 # releases page of a repository that isn't attached to the session.
 #
@@ -21,12 +23,23 @@ warn() { echo "cloud-setup: $1 did not install" >&2; }
 # GitHub Actions linter (.claude/rules/ci.md), no release younger than 7 days
 ( uv tool install --quiet --exclude-newer "7 days" zizmor || warn zizmor ) &
 
-# npm 11.10 or later, if this repo sets min-release-age in .npmrc: older versions ignore
-# the setting without saying so, and the image had npm 10.9 in December 2026.
-# ( npm install -g npm@11 || warn npm ) &
+# npm 11.10 or later for min-release-age in .npmrc: older versions ignore the setting without
+# saying so, and the image had npm 10.9 in December 2026.
+( npm install -g npm@11 || warn npm ) &
 
-# Anything else the project needs that the VM lacks, for example:
-# ( apt-get update && apt-get install -y shellcheck || warn shellcheck ) &
+# Tauri's libraries, and what the window tests need: the WebKit driver and a virtual display
+( apt-get update && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev \
+    librsvg2-dev webkit2gtk-driver xvfb xauth dbus-x11 || warn tauri-libraries ) &
+( cargo install tauri-driver --version 2.2.0 --locked --root /usr/local || warn tauri-driver ) &
+
+# Checks Cargo.lock for known vulnerabilities (.claude/rules/dependencies.md)
+( cargo install cargo-audit --version 0.23.0 --locked --root /usr/local || warn cargo-audit ) &
+
+# The Rust version and targets this repository pins. This script starts in the folder that
+# holds the checkout, and older branches don't have the file.
+if [ -f file-organizer/rust-toolchain.toml ]; then
+  ( cd file-organizer && rustup toolchain install || warn rust-toolchain ) &
+fi
 
 wait
 exit 0

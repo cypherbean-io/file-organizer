@@ -1,0 +1,2 @@
+# Also read by a bare `rustfmt <file>`, which would otherwise assume the 2015 edition.
+edition = "2024"
