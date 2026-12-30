@@ -70,8 +70,12 @@ test("draws the sample image and the sample PDF under the content policy", async
 });
 
 test("runs under a content policy that refuses eval", async () => {
+  // In a timer, because on Windows the driver lifts this part of the policy for the script it runs,
+  // though not for what the page does afterwards.
   const outcome = await app.run<string>(
-    `try { return "ran: " + eval("1 + 1"); } catch (error) { return error.name; }`,
+    `return new Promise((done) => setTimeout(() => {
+       try { done("ran: " + eval("1 + 1")); } catch (error) { done(error.name); }
+     }));`,
   );
   assert.equal(outcome, "EvalError");
 });
