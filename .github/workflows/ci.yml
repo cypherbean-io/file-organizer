@@ -49,8 +49,14 @@ jobs:
           retention-days: 7
 
   macos:
-    name: macOS
-    runs-on: macos-15
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, runner: macos-15 }
+          - { name: macOS 26, runner: macos-26 }
     timeout-minutes: 45
     permissions:
       contents: read
@@ -65,7 +71,16 @@ jobs:
       # For Apple silicon, like the runner. Releases are built for both kinds of Mac.
       - name: Build the disk image
         run: npx tauri build --bundles dmg
+      - name: Open the app and wait for its window
+        run: e2e/open-mac-app.sh target/release/bundle/dmg/*.dmg "$RUNNER_TEMP/window"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: window-${{ matrix.runner }}
+          path: ${{ runner.temp }}/window
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ matrix.runner == 'macos-15' }}
         with:
           name: test-build-macos
           path: target/release/bundle/dmg/*.dmg
