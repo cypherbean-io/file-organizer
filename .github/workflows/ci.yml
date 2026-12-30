@@ -88,18 +88,24 @@ jobs:
         run: |
           rustup toolchain install
           cargo install tauri-driver --version "$TAURI_DRIVER_VERSION" --locked
-      # With another version, the window tests hang without saying why.
-      - name: Check that the Edge driver matches WebView2
+      # The runner's own driver matches Edge, which can be a version ahead of WebView2. With a
+      # driver of another version, the window tests hang without saying why.
+      - name: Install the Edge driver that matches WebView2
         shell: pwsh
         run: |
           $client = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $webview = (Get-ItemProperty $client).pv
-          $driver = (& "$env:EDGEWEBDRIVER\msedgedriver.exe" --version) -replace '^\D*([\d.]+).*$', '$1'
-          "WebView2 $webview, Edge driver $driver"
-          if ($webview.Split('.')[0] -ne $driver.Split('.')[0]) {
-            throw "The Edge driver is version $driver, but WebView2 is $webview"
+          $version = (Get-ItemProperty $client).pv
+          "WebView2 $version"
+          $folder = "$env:RUNNER_TEMP\edgedriver"
+          Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" `
+            -OutFile "$folder.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
+          Expand-Archive "$folder.zip" $folder
+          $signature = Get-AuthenticodeSignature "$folder\msedgedriver.exe"
+          $signer = $signature.SignerCertificate.Subject
+          if ($signature.Status -ne 'Valid' -or $signer -notmatch 'O=Microsoft Corporation(,|$)') {
+            throw "The Edge driver's signature is $($signature.Status), from '$signer'"
           }
-          $env:EDGEWEBDRIVER >> $env:GITHUB_PATH
+          $folder >> $env:GITHUB_PATH
       - run: npm ci
       - run: npm test
       - run: npm run e2e

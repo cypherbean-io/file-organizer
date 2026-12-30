@@ -450,8 +450,10 @@ blocked, so the app reports that itself.
 
 - Each attaches its installer as a test build that is kept for 7 days, so you can try a change
   before merging it.
-- The Windows window tests use the Edge driver that GitHub's image includes. It must match the
-  installed Edge version, or [the tests hang](https://v2.tauri.app/develop/tests/webdriver/manual-setup/).
+- The Windows window tests need an Edge driver of the same version as WebView2, or
+  [the tests hang](https://v2.tauri.app/develop/tests/webdriver/manual-setup/). The one in GitHub's
+  image matches Edge, which can be a version ahead, so CI downloads the right one from Microsoft and
+  checks its signature.
 - `release.yml` runs when you push a `v*` tag, and stops if the tag and the app's version differ.
   It builds a universal `.dmg` for macOS, a per-user installer for Windows, and a `.deb` and an
   `.AppImage` for Linux, writes `SHA256SUMS.txt`, and creates a draft pre-release that you publish.
