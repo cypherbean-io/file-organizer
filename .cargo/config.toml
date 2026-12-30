@@ -1,0 +1,3 @@
+# Dependency cooldown: never pick a release younger than this (.claude/rules/dependencies.md).
+[registry]
+global-min-publish-age = "7 days"

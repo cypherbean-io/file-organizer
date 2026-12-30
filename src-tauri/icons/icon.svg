@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>File Organizer</title>
+  <rect width="1024" height="1024" rx="220" fill="#1f4e79"/>
+  <path d="M212 320a48 48 0 0 1 48-48h170l78 84h256a48 48 0 0 1 48 48v300a48 48 0 0 1-48 48H260a48 48 0 0 1-48-48z" fill="#f4c95d"/>
+  <path d="M512 440v190M430 556l82 82 82-82" fill="none" stroke="#1f4e79" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

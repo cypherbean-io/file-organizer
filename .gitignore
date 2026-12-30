@@ -14,3 +14,9 @@ plans/
 *.key
 secrets/
 .mcp.local.json
+
+# --- Build output ---
+node_modules/
+dist/
+target/
+src-tauri/gen/
