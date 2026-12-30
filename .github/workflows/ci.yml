@@ -49,14 +49,8 @@ jobs:
           retention-days: 7
 
   macos:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: macOS, runner: macos-15 }
-          - { name: macOS 27, runner: xcode-27 }
+    name: macOS
+    runs-on: macos-15
     timeout-minutes: 45
     permissions:
       contents: read
@@ -76,15 +70,40 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: window-${{ matrix.runner }}
+          name: window-macos-15
           path: ${{ runner.temp }}/window
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ matrix.runner == 'macos-15' }}
         with:
           name: test-build-macos
           path: target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+          retention-days: 7
+
+  # Opens the test build from the job above, as people do, and not one built here: an app can act
+  # differently on a newer system than the one that built it. GitHub calls this runner xcode-27.
+  macos-27:
+    name: macOS 27
+    needs: macos
+    runs-on: xcode-27
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-build-macos
+          path: ${{ runner.temp }}/build
+      - name: Open the app and wait for its window
+        run: e2e/open-mac-app.sh "$RUNNER_TEMP"/build/*.dmg "$RUNNER_TEMP/window"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: window-macos-27
+          path: ${{ runner.temp }}/window
           retention-days: 7
 
   windows:
