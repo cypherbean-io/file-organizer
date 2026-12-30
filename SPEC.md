@@ -369,9 +369,16 @@ slice needs them:
 
 ```
 default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:;
-connect-src ipc: http://ipc.localhost preview: http://preview.localhost; worker-src 'self';
-base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'
+connect-src 'self' ipc: http://ipc.localhost preview: http://preview.localhost;
+worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'
 ```
+
+`connect-src` needs `'self'`, the files that ship with the app, because PDF.js requests its fonts
+and character maps from there. Tauri sends this policy with HTML files only, and a worker doesn't
+take over the policy of its page. So Rust gives every other file of the app one of its own,
+`default-src 'none'; script-src 'self'`. Without it, the worker that reads the PDF could make web
+requests and use `eval`. PDF.js loads another font without an error when one of its own is
+blocked, so the app reports that itself.
 
 ### Files stored online
 

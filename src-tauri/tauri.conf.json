@@ -27,7 +27,8 @@
         "style-src": "'self'",
         "font-src": "'self'",
         "img-src": "'self' blob:",
-        "connect-src": "ipc: http://ipc.localhost preview: http://preview.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost preview: http://preview.localhost",
+        "worker-src": "'self'",
         "base-uri": "'none'",
         "form-action": "'none'",
         "frame-src": "'none'",
@@ -44,6 +45,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "macOS": { "minimumSystemVersion": "15.0" }
+    "macOS": { "minimumSystemVersion": "15.0", "signingIdentity": "-" }
   }
 }

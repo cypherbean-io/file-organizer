@@ -16,6 +16,7 @@ fn main() {
             // folder where the web engine keeps its data.
             WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
                 .data_directory(settings::data_dir(app.handle())?)
+                .on_web_resource_request(|_, response| preview::confine(response))
                 .build()?;
             Ok(())
         })

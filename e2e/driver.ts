@@ -53,7 +53,16 @@ export async function startApp(): Promise<App> {
       return request("GET", "/status").catch(() => null);
     });
     const { sessionId } = await request<{ sessionId: string }>("POST", "/session", {
-      capabilities: { alwaysMatch: { "tauri:options": { application: APP } } },
+      capabilities: {
+        alwaysMatch: {
+          "tauri:options": {
+            application: APP,
+            // Windows only: the Edge driver otherwise moves the web engine's data to a folder of
+            // its own, whatever the app asks for.
+            webviewOptions: { userDataFolder: dataDir },
+          },
+        },
+      },
     });
     const session = `/session/${sessionId}`;
 
