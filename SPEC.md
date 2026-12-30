@@ -445,7 +445,7 @@ blocked, so the app reports that itself.
 | Runner | Runs |
 | --- | --- |
 | `ubuntu-24.04` | `verify`, `npm audit`, `cargo audit`, `zizmor` |
-| `macos-15` | Rust tests, including the second-drive tests, and the build |
+| `macos-15` | Rust tests, including the second-drive tests, the build, and a check that it opens its window |
 | `windows-2025` | The same, plus the window tests |
 
 - Each attaches its installer as a test build that is kept for 7 days, so you can try a change
@@ -562,7 +562,8 @@ Not proven, so the slice named here settles it before anything is built on it:
 - Desktop and Documents synced through iCloud are not recognized as synced folders.
 - Comparing a copy catches copying errors and files that change midway. It can't catch a faulty
   drive that answers from its cache.
-- Nothing tests the window on macOS automatically. The release checklist covers it by hand.
+- On macOS, CI checks only that the app opens a window. What the window shows, the approval at the
+  first launch and the newest macOS are checked by hand, from the release checklist.
 
 ## 5. Test plan
 
