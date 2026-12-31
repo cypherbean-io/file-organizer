@@ -369,9 +369,16 @@ slice needs them:
 
 ```
 default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:;
-connect-src ipc: http://ipc.localhost preview: http://preview.localhost; worker-src 'self';
-base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'
+connect-src 'self' ipc: http://ipc.localhost preview: http://preview.localhost;
+worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'
 ```
+
+`connect-src` needs `'self'`, the files that ship with the app, because PDF.js requests its fonts
+and character maps from there. Tauri sends this policy with HTML files only, and a worker doesn't
+take over the policy of its page. So Rust gives every other file of the app one of its own,
+`default-src 'none'; script-src 'self'`. Without it, the worker that reads the PDF could make web
+requests and use `eval`. PDF.js loads another font without an error when one of its own is
+blocked, so the app reports that itself.
 
 ### Files stored online
 
@@ -438,13 +445,18 @@ base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'
 | Runner | Runs |
 | --- | --- |
 | `ubuntu-24.04` | `verify`, `npm audit`, `cargo audit`, `zizmor` |
-| `macos-15` | Rust tests, including the second-drive tests, and the build |
+| `macos-15` | Rust tests, including the second-drive tests, the build, and a check that it opens its window |
 | `windows-2025` | The same, plus the window tests |
 
 - Each attaches its installer as a test build that is kept for 7 days, so you can try a change
   before merging it.
-- The Windows window tests use the Edge driver that GitHub's image includes. It must match the
-  installed Edge version, or [the tests hang](https://v2.tauri.app/develop/tests/webdriver/manual-setup/).
+- The Windows window tests need an Edge driver of the same version as WebView2, or
+  [the tests hang](https://v2.tauri.app/develop/tests/webdriver/manual-setup/). The one in GitHub's
+  image matches Edge, which can be a version ahead, so CI downloads the right one from Microsoft and
+  checks its signature. The driver talks to the app through a debugging port. GitHub's runner works
+  as administrator, where [WebView2 opens that port only for a machine-wide policy or the app's own
+  code](https://learn.microsoft.com/microsoft-edge/webview2/concepts/security), so CI sets the
+  policy. The app itself never asks for a debugging port.
 - `release.yml` runs when you push a `v*` tag, and stops if the tag and the app's version differ.
   It builds a universal `.dmg` for macOS, a per-user installer for Windows, and a `.deb` and an
   `.AppImage` for Linux, writes `SHA256SUMS.txt`, and creates a draft pre-release that you publish.
@@ -550,7 +562,8 @@ Not proven, so the slice named here settles it before anything is built on it:
 - Desktop and Documents synced through iCloud are not recognized as synced folders.
 - Comparing a copy catches copying errors and files that change midway. It can't catch a faulty
   drive that answers from its cache.
-- Nothing tests the window on macOS automatically. The release checklist covers it by hand.
+- On macOS, CI checks only that the app opens a window. What the window shows, the approval at the
+  first launch and the newest macOS are checked by hand, from the release checklist.
 
 ## 5. Test plan
 
@@ -765,7 +778,7 @@ Run `/kickoff` first. Until S11, folders and keys come from a `settings.json` wr
 A slice's own session can only show what a Linux machine shows. What needs macOS, Windows or your
 own machines is checked on its pull request, before you merge.
 
-- [ ] **S1: Test on all three systems** — every pull request runs the checks on macOS, Windows
+- [x] **S1: Test on all three systems** — every pull request runs the checks on macOS, Windows
   and Linux, drives the window on Linux and Windows, and attaches a test build for each. The
   sample window also draws a PDF page, to prove the preview design in all three web engines.
   - Depends on: none

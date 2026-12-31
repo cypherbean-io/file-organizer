@@ -1,2 +1,5 @@
 # Claude Code's hooks don't run with Windows line endings
 .claude/** text=auto eol=lf
+
+# Windows must not change the line endings in these: a PDF finds its parts by byte offset
+*.pdf binary
