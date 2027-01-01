@@ -52,6 +52,10 @@ Decisions:
   first needs it; anything else needs a new OK.
 - Tauri stays on 2.x. The newest release on crates.io can be a 3.0 alpha, so name the version when
   adding a Tauri crate.
+- Node stays on a long-term support line, now 26. `devEngines` in `package.json` sets it, CI reads
+  it from there, and `.claude/cloud-setup.sh` installs it on the VM. Merge a major bump of
+  `@types/node` only together with Node: newer types let the typecheck pass code that calls
+  functions our Node doesn't have.
 - `crates/mover` is the only code that moves files, and it does not depend on Tauri, so that
   `npm run typecheck` can compile it for all three systems.
 - Tests run on Node's own test runner, which strips types but can't read JSX. Logic worth testing

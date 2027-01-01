@@ -8,8 +8,8 @@
 #
 # Claude may add tools here without asking first: see "Cloud sessions" in CLAUDE.md.
 #
-# Everything comes from package registries. GitHub's proxy can refuse downloads from the
-# releases page of a repository that isn't attached to the session.
+# Everything comes from package registries and nodejs.org. GitHub's proxy can refuse downloads
+# from the releases page of a repository that isn't attached to the session.
 #
 # A script that exits non-zero can stop the session from starting, so failures only warn.
 # Anyone who can use the environment can read this script: no secrets here.
@@ -23,9 +23,22 @@ warn() { echo "cloud-setup: $1 did not install" >&2; }
 # GitHub Actions linter (.claude/rules/ci.md), no release younger than 7 days
 ( uv tool install --quiet --exclude-newer "7 days" zizmor || warn zizmor ) &
 
-# npm 11.10 or later for min-release-age in .npmrc: older versions ignore the setting without
-# saying so, and the image had npm 10.9 in December 2026.
-( npm install -g npm@11 || warn npm ) &
+# The Node version package.json asks for, because the image comes with Node 22. It brings npm 11:
+# npm older than 11.10 ignores min-release-age in .npmrc without saying so. The links go into the
+# image's own Node folder, because login shells look there first.
+NODE=26.15.1
+NODE_SHA256=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
+install_node() {
+  local file
+  file=$(mktemp) &&
+    curl -fsSL --retry 3 -o "$file" "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-x64.tar.xz" &&
+    echo "$NODE_SHA256  $file" | sha256sum --check --quiet &&
+    mkdir -p /opt/node26 &&
+    tar -xJf "$file" -C /opt/node26 --strip-components=1 &&
+    ln -sf /opt/node26/bin/{node,npm,npx} /opt/node22/bin/ &&
+    rm "$file"
+}
+( install_node || warn node ) &
 
 # Tauri's libraries, and what the window tests need: the WebKit driver and a virtual display
 ( apt-get update && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev \
