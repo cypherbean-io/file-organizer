@@ -561,6 +561,9 @@ Not proven, so the slice named here settles it before anything is built on it:
   could send them out from the engine's own process.
 - WebView2 is a Windows component that updates itself, and the installer fetches it if it is
   missing. That traffic is Microsoft's, not the app's. The README says so.
+- On Windows a script in the window can swap the app's page for an error page, by going to an address
+  that Rust can't parse. Tauri doesn't ask the app about those. Nothing is sent, and a restart brings
+  the app back.
 - On Linux the content policy did not stop WebAssembly in our test. `useWasm: false` keeps PDF.js
   from using it.
 - Desktop and Documents synced through iCloud are not recognized as synced folders.

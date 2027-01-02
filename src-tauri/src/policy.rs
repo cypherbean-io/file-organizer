@@ -21,6 +21,7 @@ const POLICY: HeaderValue = HeaderValue::from_static("default-src 'none'; script
 ///
 /// Tauri doesn't ask `stays_in_app` about an address that Rust can't parse, and lets the window go
 /// there. One with a broken `xn--` label in its name is such an address, and Chromium accepts it.
+/// The window then shows an error page instead of the app, but nobody receives anything.
 /// A proxy would look up names by itself, so it is off. `localhost` is for `npm run dev`. The first
 /// argument is what Tauri passes when an app names none.
 pub const BROWSER_ARGS: &str = concat!(

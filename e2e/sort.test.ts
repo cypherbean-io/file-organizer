@@ -202,7 +202,8 @@ test("does not freeze the window while it reads", { skip: WINDOWS }, async (t) =
   await shows("a.txt");
 });
 
-test("refuses remote requests", async (t) => {
+/** Starts a web server on this machine. `asked` lists the paths that anybody asked it for. */
+async function serve(t: TestContext): Promise<{ port: number; asked: string[] }> {
   const asked: string[] = [];
   const server = createServer((request, response) => {
     asked.push(request.url ?? "");
@@ -210,8 +211,14 @@ test("refuses remote requests", async (t) => {
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   t.after(() => server.close());
-  const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  await fetch(`${address}/from-the-test`);
+  const { port } = server.address() as AddressInfo;
+  await fetch(`http://127.0.0.1:${port}/from-the-test`);
+  return { port, asked };
+}
+
+test("refuses remote requests", async (t) => {
+  const { port, asked } = await serve(t);
+  const address = `http://127.0.0.1:${port}`;
 
   const outcome = await app.run<string[]>(
     `const image = new Image();
@@ -226,17 +233,35 @@ test("refuses remote requests", async (t) => {
   );
   assert.deepEqual(outcome, ["refused", "refused"]);
 
-  // The content policy doesn't cover a new window or another page. Rust can't parse the second
-  // address, so Tauri doesn't ask the app about it, but the web engine on Windows would go there.
+  // The content policy doesn't cover a new window or another page. In a timer, so that the driver
+  // doesn't wait for another page.
   const page = await app.run<string>("return location.href;");
-  for (const target of [address, address.replace("127.0.0.1", "xn--a.localhost")]) {
-    // In a timer, so that the driver doesn't wait for another page.
-    await app.run(
-      `setTimeout(() => { window.open("${target}/window"); location.href = "${target}/page"; });`,
-    );
-    await sleep(700);
-    assert.equal(await app.run("return location.href;"), page);
-  }
+  await app.run(
+    `setTimeout(() => { window.open("${address}/window"); location.href = "${address}/page"; });`,
+  );
+  await sleep(700);
+
+  assert.equal(await app.run("return location.href;"), page);
+  assert.deepEqual(asked, ["/from-the-test"]);
+});
+
+test("sends nothing to an address that Rust can't parse", async (t) => {
+  const { port, asked } = await serve(t);
+  // A window of its own. Tauri doesn't ask the app about such an address, so on Windows the window
+  // does leave the page. It must not get further than an error.
+  const other = await startApp();
+  t.after(() => other.stop());
+  await other.waitFor("the page", `return document.querySelector("h1") ? true : null;`);
+
+  await other.run(
+    `setTimeout(() => {
+       window.open("http://xn--a.localhost:${port}/window");
+       location.href = "http://xn--a.localhost:${port}/page";
+     });`,
+  );
+  await sleep(700);
+
+  t.diagnostic(`The window ended at ${await other.run("return location.href;")}`);
   assert.deepEqual(asked, ["/from-the-test"]);
 });
 
