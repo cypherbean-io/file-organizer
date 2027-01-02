@@ -506,6 +506,8 @@ Not proven, so the slice named here settles it before anything is built on it:
 - The preview address, the policy and PDF.js in WebView2, and in WKWebView on macOS 15 (S1).
 - Driving the real window on Windows in CI (S1).
 - Which removable and network drives can't rename without replacing on macOS (S10).
+- Whether a page can send data out through WebRTC in spite of the policy, on all three systems
+  (S18).
 
 ## 4. Security & privacy
 
