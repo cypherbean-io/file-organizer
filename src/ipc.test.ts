@@ -1,21 +1,44 @@
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
-import { mockConvertFileSrc } from "@tauri-apps/api/mocks";
-import { previewAddress } from "./ipc.ts";
+import { afterEach, before, test } from "node:test";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { type ListedFile, listFiles } from "./ipc.ts";
 
 // Tauri's own stand-in for the web engine, which Node doesn't have.
 before(() => {
   Object.assign(globalThis, { window: globalThis });
 });
+afterEach(() => clearMocks());
 
-test("asks for a preview at the address Windows uses", () => {
-  mockConvertFileSrc("windows");
-  assert.equal(previewAddress("1"), "http://preview.localhost/1/all");
+/** Lets Rust answer `list_files` this way. */
+function answer(reply: () => unknown) {
+  mockIPC((command) => (command === "list_files" ? reply() : assert.fail(`asked for ${command}`)));
+}
+
+test("hands on the files that Rust lists", async () => {
+  const file: ListedFile = {
+    id: 1,
+    name: "a.png",
+    kind: "image",
+    size: 3,
+    modified: 1_798_595_640_123,
+    created: null,
+  };
+  answer(() => [file]);
+
+  assert.deepEqual(await listFiles(), { files: [file] });
 });
 
-test("asks for a preview at the address macOS and Linux use", () => {
-  for (const system of ["macos", "linux"]) {
-    mockConvertFileSrc(system);
-    assert.equal(previewAddress("1"), "preview://localhost/1/all");
-  }
+test("hands on why there are no files", async () => {
+  const problem = { kind: "badFolder", path: "/gone", reason: "not found" };
+  answer(() => Promise.reject(problem));
+
+  assert.deepEqual(await listFiles(), { problem });
+});
+
+test("turns a failure of the call itself into a problem to show", async () => {
+  answer(() => Promise.reject("list_files not allowed"));
+
+  assert.deepEqual(await listFiles(), {
+    problem: { kind: "failed", reason: "list_files not allowed" },
+  });
 });

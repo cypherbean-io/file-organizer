@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "Everything the window may ask Rust for, command by command",
   "windows": ["main"],
-  "permissions": []
+  "permissions": ["allow-list-files"]
 }

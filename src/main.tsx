@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Sample } from "./screens/Sample.tsx";
+import { Sort } from "./screens/Sort.tsx";
 import "./style.css";
 
 const root = document.getElementById("root");
@@ -10,6 +10,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <Sample />
+    <Sort />
   </StrictMode>,
 );

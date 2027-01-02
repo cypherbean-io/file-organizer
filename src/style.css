@@ -8,13 +8,69 @@ body {
 }
 
 main {
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   min-height: 100vh;
   align-items: center;
   justify-content: center;
+  padding: 2rem;
+  text-align: center;
 }
 
-figure {
-  text-align: center;
+svg {
+  width: 8rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1;
+}
+
+h1 {
+  margin: 1rem 0;
+  font-size: 1.5rem;
+}
+
+/* A name or a path can be long and without a space. */
+h1,
+.path {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.path,
+pre {
+  font-family: ui-monospace, monospace;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+dl {
+  display: grid;
+  margin: 0;
+  gap: 0.25rem 1rem;
+  text-align: start;
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 6rem auto;
+}
+
+dt,
+.hint {
+  color: color-mix(in srgb, CanvasText 65%, Canvas);
+}
+
+dd {
+  margin: 0;
+}
+
+.counter {
+  margin: 2rem 0 0;
+  font-variant-numeric: tabular-nums;
 }
