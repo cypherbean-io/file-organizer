@@ -13,6 +13,14 @@ const PATIENCE_MS = 20_000;
 // The driver itself waits 60 seconds for the app's window, and only then says what went wrong.
 const START_PATIENCE_MS = 90_000;
 
+/** How WebDriver names the keys: https://www.w3.org/TR/webdriver2/#keyboard-actions */
+const SPECIAL_KEYS = {
+  " ": " ",
+  ArrowLeft: "\uE012",
+  ArrowRight: "\uE014",
+  F5: "\uE035",
+};
+
 export type App = {
   /** The app's data folder, made for this run and removed by `stop`. */
   dataDir: string;
@@ -20,6 +28,8 @@ export type App = {
   run: <T>(script: string) => Promise<T>;
   /** Runs `script` until it returns something other than null. */
   waitFor: <T>(what: string, script: string) => Promise<T>;
+  /** Presses and releases a key, named as in `KeyboardEvent.key`. */
+  press: (key: keyof typeof SPECIAL_KEYS) => Promise<void>;
   screenshot: () => Promise<Buffer>;
   stop: () => Promise<void>;
 };
@@ -84,6 +94,16 @@ export async function startApp(): Promise<App> {
       dataDir,
       run,
       waitFor: <T>(what: string, script: string) => until(what, () => run<T | null>(script)),
+      press: async (key) => {
+        const value = SPECIAL_KEYS[key];
+        const actions = [
+          { type: "keyDown", value },
+          { type: "keyUp", value },
+        ];
+        await request("POST", `${session}/actions`, {
+          actions: [{ type: "key", id: "keyboard", actions }],
+        });
+      },
       screenshot: async () =>
         Buffer.from(await request<string>("GET", `${session}/screenshot`), "base64"),
       stop: async () => {

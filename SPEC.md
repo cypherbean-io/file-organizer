@@ -125,7 +125,8 @@ crates/mover/src/           the only code that moves files; knows nothing about 
                             rename.rs, copy.rs, properties.rs, names.rs, journal.rs
 src-tauri/                  build.rs, capabilities/main.json
 src-tauri/src/              session.rs (lists the folder, hands out file IDs), preview.rs,
-                            online.rs, settings.rs, commands.rs, main.rs
+                            policy.rs (keeps the window inside the app), online.rs, settings.rs,
+                            commands.rs, main.rs
 src/                        ipc.ts (the only file that calls Rust), screens/, preview/, and
                             state/ (sorter.ts and keys.ts: pure functions)
 e2e/                        a small WebDriver client and the walkthrough test
@@ -535,7 +536,8 @@ Not proven, so the slice named here settles it before anything is built on it:
 | --- | --- |
 | A previewed file runs a script ([2026](https://github.com/advisories/GHSA-hq66-cqwq-w95j) and [2024](https://github.com/advisories/GHSA-wgrm-67xf-hhpq) PDF.js holes) | PDFs are only drawn to a canvas, PDF.js is 6.2.108 or later, the policy allows no outside script and no `eval`, and HTML and SVG show as text |
 | A preview opens as a page | `octet-stream`, `nosniff`, `frame-src 'none'`, and navigation limited to the app's own address |
-| A preview reports back to its sender | No remote address in the policy, no web client in the app |
+| A preview reports back to its sender | No remote address in the policy, no web client in the app, and on Windows the web engine looks up no names |
+| The window saves a file, or asks for the camera | Rust refuses every download and permission request |
 | A window taken over moves files | It can only send listed files to chosen folders. It can't name a path or replace a file, erasing the history takes a click in a system dialog, and each move can be undone |
 | A new name leaves the folder (`../../.bashrc`) | Rust refuses separators and special names |
 | A name lies about its type | Direction-changing and control characters show as codes |
@@ -786,7 +788,7 @@ own machines is checked on its pull request, before you merge.
   - Done when: this slice's pull request is green on all three, and both samples show in the test
     builds on your Mac and your Windows PC
 
-- [ ] **S2: Look through a folder** — the app reads `settings.json` and shows the source folder's
+- [x] **S2: Look through a folder** — the app reads `settings.json` and shows the source folder's
   files one at a time with type, size and dates. Arrow keys and Space walk through them. Nothing
   moves yet. This replaces the sample window.
   - Depends on: S1
